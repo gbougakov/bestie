@@ -1,0 +1,18 @@
+[package]
+name = "bestie"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Compact memory-mapped autocomplete index for the Belgian BeSt address register"
+exclude = ["tools/", "data/", "*.zip"]
+
+[dependencies]
+memchr = "2"
+memmap2 = "0.9"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

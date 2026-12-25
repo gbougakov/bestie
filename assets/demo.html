@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Belgian address autocomplete</title>
+<style>body{font:16px system-ui;max-width:640px;margin:40px auto;padding:0 16px}input{font:inherit;width:100%;padding:10px;box-sizing:border-box}
+li{list-style:none;padding:6px 10px;border-bottom:1px solid #8883}ul{padding:0}small{opacity:.6}
+footer{margin-top:32px;font-size:13px;opacity:.7;line-height:1.5}footer a{color:inherit}</style>
+<h3>Belgian address autocomplete</h3><input id=q autofocus placeholder="Wetstraat 16 Brussel"><div id=t><small>&nbsp;</small></div><ul id=r></ul>
+<footer>Address data: Belgian address register (<a href="https://opendata.bosa.be/">BeSt Address</a>), made available by
+Digitaal Vlaanderen (Flemish Region), Paradigm (Brussels-Capital Region) and Service public de Wallonie (Walloon Region),
+licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</footer>
+<script>
+const q=document.getElementById('q'),r=document.getElementById('r'),t=document.getElementById('t');let seq=0;
+q.oninput=async()=>{const s=++seq,t0=performance.now();const res=await fetch('/search?limit=10&q='+encodeURIComponent(q.value));const hits=await res.json();
+if(s!==seq)return;const us=parseFloat(res.headers.get('X-Search-Micros'));t.innerHTML='<small>'+hits.length+' results · index lookup <b>'+(us<1000?us.toFixed(0)+' µs':(us/1000).toFixed(2)+' ms')+'</b> · round trip '+(performance.now()-t0).toFixed(1)+' ms</small>';r.textContent='';
+for(const h of hits){const li=document.createElement('li');li.textContent=h.label;const sm=document.createElement('small');
+sm.textContent='  '+h.type+(h.boxes?' · '+h.boxes+' boxes':'')+(h.addresses?' · '+h.addresses+' addresses':'')+(h.lat?' · '+h.lat.toFixed(5)+', '+h.lon.toFixed(5):'');li.append(sm);r.append(li)}}
+</script>

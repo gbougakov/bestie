@@ -1,0 +1,6 @@
+target/
+/data/
+*.zip
+*.best
+*.bestie
+.DS_Store

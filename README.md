@@ -1,0 +1,191 @@
+# bestie
+
+A compact, memory-mapped autocomplete index for the Belgian address register
+([BeSt Address](https://opendata.bosa.be/)). It turns the official full download into a single
+60 MB file and answers free-text address queries in microseconds.
+
+> Written as an experiment with Claude. Provided as is, without warranty; not affiliated with
+> BOSA or the regional address registers.
+
+```
+$ bestie demo belgium.bestie
+
+ › frankrijklei 5 bus 1010
+
+   Frankrijklei 5 bus 1010, 2000 Antwerpen               id 20545158 · flanders
+
+   1 result in 52 µs (0.052 ms)
+```
+
+Typos are forgiven — a misspelled street still lands on the same address:
+
+```
+ › frankrjiklei 5 bus 1010
+
+   Frankrijklei 5 bus 1010, 2000 Antwerpen               id 20545158 · flanders
+
+   1 result in 192 µs (0.192 ms)
+```
+
+## Quick start
+
+```sh
+cargo build --release
+
+# 1. build the index from the official dump (about 7 s)
+./target/release/bestie build best-full-latest.zip data/belgium.bestie
+
+# 2. use it
+./target/release/bestie demo  data/belgium.bestie                 # interactive terminal search
+./target/release/bestie serve data/belgium.bestie 127.0.0.1:8080  # HTTP API + demo page at /
+./target/release/bestie query data/belgium.bestie "wetstraat 16 brussel"
+./target/release/bestie bench data/belgium.bestie                 # keystroke latency benchmark
+```
+
+[`best-full-latest.zip`](https://opendata.bosa.be/download/best/best-full-latest.zip) is the full
+download published by BOSA (about 310 MB, refreshed regularly). It is read as is: the nested
+per-region zips are not extracted to disk. The data is licensed CC BY 4.0, see [Data](#data).
+
+## HTTP API
+
+`GET /search?q=<text>&limit=<1..100>&lang=<fr|nl|de>` returns a JSON array, best match first:
+
+```json
+[{"type":"address","label":"Frankrijklei 5 bus 1010, 2000 Antwerpen","street":"Frankrijklei",
+  "house":"5","box":"1010","postal":"2000","municipality":"Antwerpen","lang":"nl",
+  "source":"flanders","street_id":879,"id":20545158,"lat":51.2184624,"lon":4.4160874}]
+```
+
+| Field | Meaning |
+|---|---|
+| `type` | `street` (no house number matched yet), `house` (a building with several boxes) or `address` |
+| `label` | Formatted address in the language that matched the query |
+| `box` | Box number, when the address has one |
+| `id`, `source` | BeSt address identifier and the regional register it comes from; absent on `street` hits |
+| `boxes` | Number of boxes in a `house` hit |
+| `addresses` | Number of addresses in a `street` hit |
+| `lat`, `lon` | ETRS89 / WGS 84, converted from Lambert 2008; absent when the register has no position |
+| `locality` | Part of municipality, when it differs from `municipality` (Wallonia) |
+
+`lang` only breaks ties: the language whose street name matches the query wins. `GET /health`
+returns `ok`.
+
+Every search response carries `X-Search-Micros`, the time spent in the index alone (also as a
+standard `Server-Timing` header), so it can be told apart from network and browser time.
+
+## What queries understand
+
+- Street, house number, box, postal code and municipality in any order; every word is a prefix
+  (`av louise 149`, `1000 grand pl 1`, `kerkstr 5 gent`).
+- French, Dutch and German names, accent- and case-insensitive.
+- House suffixes and boxes, glued or separate: `12b3`, `12b 3`, `12 b bus 3`; boxes with
+  spaces or punctuation (`b  1`, `0M/H`, `2+3`) and composite house numbers (`61_0033`).
+- Numbers inside street names (`rue du 8 mai 12`).
+- Typos, as a fallback when nothing matches exactly: swapped, missing, extra or wrong letters
+  (`frankrjiklei`, `franrijklei`). One typo is allowed in words of 4-7 letters, two
+  in longer ones; the first letter must be right. This path is slower, about 0.2-0.3 ms.
+
+## Numbers
+
+Measured on an M6 Mac mini with the December 2026 dump.
+
+| | |
+|---|---|
+| Addresses indexed | 6,665,237 (status `current`) in 147,362 street units |
+| Index size | 60.3 MB (9.05 bytes per address); source XML is 13.3 GB |
+| Build time | 6.5 s |
+| Query latency, one core | p50 9 µs, p99 130 µs, max 234 µs |
+| Throughput, one core | about 47,000 queries/s |
+| Server memory | 3 MB at start, 17 MB after a 24,000-request load test |
+
+Latency comes from `bestie bench`, which replays every keystroke of typing 3,000 random real
+addresses (about 82,000 queries).
+
+### Compared with the official BeSt web API
+
+Both services on one Hetzner CX23 VM (2 vCPU, 4 GB RAM), queried over localhost with `wrk`, 3,000
+real addresses, default settings. Official: `bosa/opendata-best-webapi:2026-51` (Spring Boot on
+PostgreSQL/PostGIS).
+
+| | Official | bestie |
+|---|---|---|
+| Disk | 3.85 GB database (7.5 GB image) | 60 MB index |
+| Memory idle / under load | 450 MB / about 2 GB plus file cache | 5 MB / 55-67 MB |
+| Cold start to first answer | 24-25 s | 0.05 s |
+| Exact address, 2 connections | 80 req/s, p50 18 ms, p99 303 ms | 11,000 req/s, p50 0.15 ms, p99 0.47 ms |
+| Street prefix + postcode, 2 connections | 200 req/s, p99 41 ms | 26,075 req/s, p99 0.22 ms |
+| One-typo search, 2 connections | 22 req/s, p99 1,056 ms | 2,717 req/s, p99 2.0 ms |
+| Exact address found | 99.8% | 99.8% first, 100% in top 10 |
+
+Read this with care:
+
+- The VM is below BOSA's recommended size (7 vCPU, 8 GB); the official database did not fit in
+  memory and was reading from disk. Fully cached, it reached 88 req/s at p50 10 ms on one
+  connection.
+- The official API does more: lookup by id, reverse geocoding, all statuses and history.
+- The official image ships its own database, so the data was not identical: Brussels and Flanders
+  matched, Wallonia was four days older (94 addresses apart).
+
+## How it works
+
+The address data is strictly hierarchical, and the index exploits that.
+
+- **Street units.** A unit ("doc") is one street within one postal code and part of municipality.
+  Units are sorted by municipality, postal code and part of municipality, so every area name maps
+  to a handful of contiguous unit ranges instead of a posting list.
+- **Vocabulary.** Street-name words are stored sorted; a prefix is a binary search to a range of
+  words, whose posting lists (delta varints, or raw bitmaps for very common words) are merged into
+  a bitset over the 147k units. Query words are intersected with plain bitwise AND.
+- **Address blocks.** Each unit holds its addresses sorted by house number, suffix and box:
+  house numbers as deltas, coordinates as centimetre deltas from the previous address, boxes as
+  "previous + 1" where possible, ids as deltas. Roughly 7.5 bytes per address.
+- **Query reading.** A word starting with a digit may be a postal code, part of a street name, a
+  house number or a box. All plausible readings are tried, cheapest first, and the first one that
+  explains the whole query wins.
+
+The file is mapped read-only; there is no parsing or loading step at start-up. The exact layout is
+documented in [`src/format.rs`](src/format.rs) and the block encoding in
+[`src/build.rs`](src/build.rs).
+
+## Layout
+
+```
+src/
+  main.rs     command-line entry point
+  lib.rs      crate root
+  build.rs    zip -> index builder            xml.rs     streaming scanner for the dump's XML
+  format.rs   file layout, varints            text.rs    tokenising, typo distance
+  db.rs       memory-mapped reader, blocks    search.rs  query engine
+  output.rs   labels and JSON                 geo.rs     Lambert 2008 -> latitude/longitude
+  server.rs   HTTP server                     demo.rs    terminal demo
+  bench.rs    keystroke benchmark
+assets/demo.html   the page served at /
+tools/flatten/     one-off XML -> TSV flattener used to profile the dump
+```
+
+## Limitations
+
+- Only addresses with status `current` are indexed. `build --proposed` adds proposed ones (a large
+  share of Brussels), without marking which are which. Retired and rejected addresses, version
+  identifiers and validity dates are dropped.
+- No lookup by BeSt id and no reverse geocoding.
+- Ranking is match quality, then street size; there is no notion of the user's location.
+- Brussels coordinates are rounded from millimetres to centimetres.
+- The XML scanner is written for these dumps, not for XML in general.
+
+## Data
+
+The address data is open data from the Belgian address register (BeSt Address), downloadable at
+<https://opendata.bosa.be/download/best/best-full-latest.zip>. It is made available by
+Digitaal Vlaanderen (Flemish Region), Paradigm (Brussels-Capital Region) and Service public de
+Wallonie (Walloon Region) under the [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
+licence (CC BY 4.0); the full text ships inside the download as `best-ccby-license.docx`.
+
+An index built by bestie is derived from that data, so anything you publish or serve from it
+must credit those sources. The data files and built indexes are not part of this repository.
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE), which provides it "as is", without warranty
+of any kind and without liability for any damage arising from its use. That covers the program
+only; the address data keeps its own CC BY 4.0 licence, described above.
