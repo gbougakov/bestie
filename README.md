@@ -9,9 +9,9 @@ A compact, memory-mapped autocomplete index for the Belgian address register
 > Written as an experiment with Claude. Provided as is, without warranty; not affiliated with
 > BOSA or the regional address registers.
 
-<video src="https://github.com/gbougakov/bestie/raw/main/assets/demo.mp4" controls muted playsinline width="100%"></video>
+## Demo
 
-[Watch the 15-second demo](assets/demo.mp4): typing Belgian addresses and getting matches on every keystroke.
+https://github.com/user-attachments/assets/46b797d6-b7d1-42bc-9b6a-b5d0f64d70a5
 
 ```
 $ bestie demo belgium.bestie
