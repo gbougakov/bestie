@@ -108,7 +108,10 @@ impl<'a> Searcher<'a> {
             let k = if key.len() >= 8 { 2 } else { 1 };
             let (flo, fhi) = db.prefix_range(&key[..1]);
             for t in flo..fhi {
-                if (t < lo || t >= hi) && prefix_dist(key, db.token(t), k) <= k {
+                let tok = db.token(t);
+                // with one edit allowed and the first letter fixed, one of letters 2-3 must line up
+                let near = k > 1 || tok.len() < 3 || tok[1] == key[1] || tok[2] == key[2] || tok[1] == key[2] || tok[2] == key[1];
+                if (t < lo || t >= hi) && near && tok.len() + k >= key.len() && prefix_dist(key, tok, k) <= k {
                     db.or_postings(t, &mut tm.s);
                     db.or_areas(t, &mut tm.m);
                 }
@@ -171,35 +174,41 @@ impl<'a> Searcher<'a> {
         interps.sort_by_key(|i| i.0);
         interps.truncate(24);
 
-        for pass in 0..2 {
-            let mut fallback: Option<Vec<Hit>> = None;
-            for (_, roles) in &interps {
-                let (hits, ok) = self.eval(&qts, roles, limit, lang);
-                if ok {
-                    return hits;
-                }
-                if fallback.is_none() && !hits.is_empty() {
-                    fallback = Some(hits);
-                }
+        if let Some(hits) = self.run(&qts, &interps, limit, lang) {
+            return hits;
+        }
+        // Nothing matched: bring in typo tolerance one step at a time, cheapest guess first.
+        // 1. words that match nothing at all, together; 2. the remaining words one by one,
+        // starting with the last, which is the one still being typed.
+        let fuzzable = |qt: &Qt| !qt.numeric && qt.s.len() >= 4;
+        let unknown: Vec<usize> = (0..n).filter(|&i| fuzzable(&qts[i]) && qts[i].tm.as_ref().is_some_and(|tm| !any(&tm.m))).collect();
+        let rest: Vec<usize> = (0..n).rev().filter(|&i| fuzzable(&qts[i]) && !unknown.contains(&i)).collect();
+        let steps = (!unknown.is_empty()).then_some(unknown).into_iter().chain(rest.into_iter().map(|i| vec![i]));
+        for step in steps {
+            for i in step {
+                qts[i].tm = Some(self.text_mask(&qts[i].s, true, true));
             }
-            if let Some(h) = fallback {
-                return h;
-            }
-            if pass == 0 {
-                // nothing matched: retry with typo-tolerant masks
-                let mut changed = false;
-                for (i, qt) in qts.iter_mut().enumerate() {
-                    if !qt.numeric && qt.s.len() >= 4 {
-                        qt.tm = Some(self.text_mask(&qt.s, qt.s.len() > 1 || i == n - 1, true));
-                        changed = true;
-                    }
-                }
-                if !changed {
-                    break;
-                }
+            if let Some(hits) = self.run(&qts, &interps, limit, lang) {
+                return hits;
             }
         }
         Vec::new()
+    }
+
+    /// Try every reading of the query: the first that explains it fully wins, otherwise the first
+    /// that produced anything.
+    fn run(&mut self, qts: &[Qt], interps: &[(u32, Vec<Role>)], limit: usize, lang: Option<usize>) -> Option<Vec<Hit>> {
+        let mut fallback: Option<Vec<Hit>> = None;
+        for (_, roles) in interps {
+            let (hits, ok) = self.eval(qts, roles, limit, lang);
+            if ok {
+                return Some(hits);
+            }
+            if fallback.is_none() && !hits.is_empty() {
+                fallback = Some(hits);
+            }
+        }
+        fallback
     }
 
     /// Returns (hits, success). Success means the interpretation fully explains the query.
@@ -291,7 +300,8 @@ impl<'a> Searcher<'a> {
                 cands.push(key << 32 | (0xFFFF_FFFF - d as u64));
             }
         }
-        let m = if house.is_some() { 512.max(limit) } else { limit };
+        // with a house number, look for it in the best-ranked streets only
+        let m = if house.is_some() { 128.max(limit) } else { limit };
         if cands.len() > m {
             cands.select_nth_unstable_by(m - 1, |a, b| b.cmp(a));
             cands.truncate(m);

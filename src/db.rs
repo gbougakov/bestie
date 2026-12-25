@@ -55,6 +55,16 @@ impl Db {
         }
         Ok(Db { n_docs: rd32(&map, 8) as usize, n_tokens: rd32(&map, 12) as usize, n_addrs: u64::from_le_bytes(map[24..32].try_into().unwrap()), sec, map })
     }
+    /// Touch every page of the index so that no query pays for a first-access page fault.
+    /// Costs a few milliseconds and makes the whole file count towards resident memory.
+    pub fn warm(&self) {
+        let mut sum = 0u64;
+        for i in (0..self.map.len()).step_by(4096) {
+            sum = sum.wrapping_add(self.map[i] as u64);
+        }
+        std::hint::black_box(sum);
+    }
+
     pub fn file_len(&self) -> usize {
         self.map.len()
     }

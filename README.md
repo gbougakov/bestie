@@ -4,8 +4,14 @@ A compact, memory-mapped autocomplete index for the Belgian address register
 ([BeSt Address](https://opendata.bosa.be/)). It turns the official full download into a single
 60 MB file and answers free-text address queries in microseconds.
 
+**Try it live: [bestie.werknaam.eu](https://bestie.werknaam.eu/)**
+
 > Written as an experiment with Claude. Provided as is, without warranty; not affiliated with
 > BOSA or the regional address registers.
+
+<video src="https://github.com/gbougakov/bestie/raw/main/assets/demo.mp4" controls muted playsinline width="100%"></video>
+
+[Watch the 15-second demo](assets/demo.mp4): typing Belgian addresses and getting matches on every keystroke.
 
 ```
 $ bestie demo belgium.bestie
@@ -14,7 +20,7 @@ $ bestie demo belgium.bestie
 
    Frankrijklei 5 bus 1010, 2000 Antwerpen               id 20545158 · flanders
 
-   1 result in 52 µs (0.052 ms)
+   1 result in 24 µs (0.024 ms)
 ```
 
 Typos are forgiven — a misspelled street still lands on the same address:
@@ -24,7 +30,7 @@ Typos are forgiven — a misspelled street still lands on the same address:
 
    Frankrijklei 5 bus 1010, 2000 Antwerpen               id 20545158 · flanders
 
-   1 result in 192 µs (0.192 ms)
+   1 result in 75 µs (0.075 ms)
 ```
 
 ## Quick start
@@ -47,6 +53,9 @@ download published by BOSA (about 310 MB, refreshed regularly). It is read as is
 per-region zips are not extracted to disk. The data is licensed CC BY 4.0, see [Data](#data).
 
 ## HTTP API
+
+A public instance runs at <https://bestie.werknaam.eu/>, for example
+[`/search?q=wetstraat+16+1000`](https://bestie.werknaam.eu/search?q=wetstraat+16+1000).
 
 `GET /search?q=<text>&limit=<1..100>&lang=<fr|nl|de>` returns a JSON array, best match first:
 
@@ -83,7 +92,7 @@ standard `Server-Timing` header), so it can be told apart from network and brows
 - Numbers inside street names (`rue du 8 mai 12`).
 - Typos, as a fallback when nothing matches exactly: swapped, missing, extra or wrong letters
   (`frankrjiklei`, `franrijklei`). One typo is allowed in words of 4-7 letters, two
-  in longer ones; the first letter must be right. This path is slower, about 0.2-0.3 ms.
+  in longer ones; the first letter must be right. This path is slower, about 0.1-0.2 ms.
 
 ## Numbers
 
@@ -96,7 +105,7 @@ Measured on an M6 Mac mini with the December 2026 dump.
 | Build time | 6.5 s |
 | Query latency, one core | p50 9 µs, p99 130 µs, max 234 µs |
 | Throughput, one core | about 47,000 queries/s |
-| Server memory | 3 MB at start, 17 MB after a 24,000-request load test |
+| Server memory | about 60 MB (the whole index, mapped up front); 3 MB at start with `--lazy` |
 
 Latency comes from `bestie bench`, which replays every keystroke of typing 3,000 random real
 addresses (about 82,000 queries).
@@ -110,11 +119,11 @@ PostgreSQL/PostGIS).
 | | Official | bestie |
 |---|---|---|
 | Disk | 3.85 GB database (7.5 GB image) | 60 MB index |
-| Memory idle / under load | 450 MB / about 2 GB plus file cache | 5 MB / 55-67 MB |
+| Memory idle / under load | 450 MB / about 2 GB plus file cache | 62 MB / 62 MB (5 MB idle with `--lazy`) |
 | Cold start to first answer | 24-25 s | 0.05 s |
-| Exact address, 2 connections | 80 req/s, p50 18 ms, p99 303 ms | 11,000 req/s, p50 0.15 ms, p99 0.47 ms |
+| Exact address, 2 connections | 80 req/s, p50 18 ms, p99 303 ms | 14,555 req/s, p50 0.12 ms, p99 0.35 ms |
 | Street prefix + postcode, 2 connections | 200 req/s, p99 41 ms | 26,075 req/s, p99 0.22 ms |
-| One-typo search, 2 connections | 22 req/s, p99 1,056 ms | 2,717 req/s, p99 2.0 ms |
+| One-typo search, 2 connections | 22 req/s, p99 1,056 ms | 4,445 req/s, p99 1.2 ms |
 | Exact address found | 99.8% | 99.8% first, 100% in top 10 |
 
 Read this with care:
@@ -143,7 +152,9 @@ The address data is strictly hierarchical, and the index exploits that.
   house number or a box. All plausible readings are tried, cheapest first, and the first one that
   explains the whole query wins.
 
-The file is mapped read-only; there is no parsing or loading step at start-up. The exact layout is
+The file is mapped read-only; there is no parsing step at start-up. `serve` and `demo` touch every
+page once when they start (a few milliseconds) so that no query pays for a first-access page
+fault; `serve --lazy` skips that and lets memory grow only as pages are used. The exact layout is
 documented in [`src/format.rs`](src/format.rs) and the block encoding in
 [`src/build.rs`](src/build.rs).
 
