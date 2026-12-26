@@ -112,28 +112,50 @@ addresses (about 82,000 queries).
 
 ### Compared with the official BeSt web API
 
-Both services on one Hetzner CX23 VM (2 vCPU, 4 GB RAM), queried over localhost with `wrk`, 3,000
-real addresses, default settings. Official: `bosa/opendata-best-webapi:2026-51` (Spring Boot on
-PostgreSQL/PostGIS).
+Both services on one Hetzner VM with 8 vCPU and 16 GB RAM, each measured alone, queried over
+localhost with `wrk`, 3,000 real addresses, default settings. Official:
+`bosa/opendata-best-webapi:2026-51` (Spring Boot on PostgreSQL/PostGIS).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-throughput-dark.svg">
+  <img src="assets/bench-throughput-light.svg" alt="Requests per second at 8 connections: bestie 18,184 to 86,527, official 193 to 1,485" width="760">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-latency-dark.svg">
+  <img src="assets/bench-latency-light.svg" alt="99th-percentile response time at 8 connections: bestie 0.25 to 1.25 ms, official 17 to 372 ms" width="760">
+</picture>
 
 | | Official | bestie |
 |---|---|---|
 | Disk | 3.85 GB database (7.5 GB image) | 60 MB index |
-| Memory idle / under load | 450 MB / about 2 GB plus file cache | 62 MB / 62 MB (5 MB idle with `--lazy`) |
-| Cold start to first answer | 24-25 s | 0.05 s |
-| Exact address, 2 connections | 80 req/s, p50 18 ms, p99 303 ms | 14,555 req/s, p50 0.12 ms, p99 0.35 ms |
-| Street prefix + postcode, 2 connections | 200 req/s, p99 41 ms | 26,075 req/s, p99 0.22 ms |
-| One-typo search, 2 connections | 22 req/s, p99 1,056 ms | 4,445 req/s, p99 1.2 ms |
+| Memory idle / under load | 540 MB / about 2.4 GB, plus 9 GB of file cache | 61 MB / 85 MB |
+| Cold start to first answer | 17 s | 0.17 s |
+| Exact address, 1 connection | 155 req/s, p50 5.5 ms, p99 40 ms | 5,063 req/s, p50 0.18 ms, p99 0.48 ms |
+| Exact address, 8 connections | 1,200 req/s, p50 5.7 ms, p99 39 ms | 56,592 req/s, p50 0.11 ms, p99 0.44 ms |
+| Street prefix + postcode, 8 connections | 1,485 req/s, p99 17 ms | 86,527 req/s, p99 0.25 ms |
+| Street prefix only, 8 connections | 193 req/s, p99 372 ms | 50,546 req/s, p99 0.53 ms |
+| One-typo search, 8 connections | 586 req/s, p99 81 ms | 18,184 req/s, p99 1.3 ms |
+| Peak throughput, exact address | 1,275 req/s (16 connections) | 72,419 req/s (16 connections) |
 | Exact address found | 99.8% | 99.8% first, 100% in top 10 |
 
 Read this with care:
 
-- The VM is below BOSA's recommended size (7 vCPU, 8 GB); the official database did not fit in
-  memory and was reading from disk. Fully cached, it reached 88 req/s at p50 10 ms on one
-  connection.
+- The VM meets BOSA's recommended size (7 vCPU, 8 GB), and the official database fits in memory.
+  On a 2 vCPU, 4 GB VM it did not: the official API dropped to 80 req/s with a p99 of 303 ms on
+  exact addresses, while bestie served 14,555 req/s at a p99 of 0.35 ms.
+- The load generator shares the 8 cores with the service, which caps bestie's figures more than
+  the official ones.
 - The official API does more: lookup by id, reverse geocoding, all statuses and history.
 - The official image ships its own database, so the data was not identical: Brussels and Flanders
   matched, Wallonia was four days older (94 addresses apart).
+
+On the small VM (2 vCPU, 4 GB), where the official database has to read from disk:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-constrained-dark.svg">
+  <img src="assets/bench-constrained-light.svg" alt="Resource constrained, 2 connections on 2 vCPU and 4 GB: bestie 4,445 to 26,075 requests per second with a 99th percentile of 0.22 to 1.2 ms; official 22 to 200 requests per second with a 99th percentile of 41 to 1,056 ms" width="760">
+</picture>
 
 ## How it works
 

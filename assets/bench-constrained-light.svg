@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 620" width="760" height="620" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="Resource constrained: bestie versus the official BeSt web API">
+<text x="16" y="26" font-size="15" font-weight="600" fill="#191919">Resource constrained</text>
+<text x="16" y="45" font-size="12" fill="#666666">2 connections, 2 vCPU / 4 GB · the official database does not fit in memory</text>
+<rect x="16" y="57" width="10" height="10" rx="2" fill="#257de0"/><text x="31" y="66" font-size="12" fill="#191919">bestie</text>
+<rect x="88.6" y="57" width="10" height="10" rx="2" fill="#f47230"/><text x="103.6" y="66" font-size="12" fill="#191919">Official BeSt web API</text>
+<text x="16" y="94" font-size="12" font-weight="600" fill="#191919">Requests per second · higher is better</text>
+<line x1="190.0" y1="102" x2="190.0" y2="316" stroke="#e8e8e8" stroke-width="1"/>
+<text x="190.0" y="332" font-size="11" text-anchor="middle" fill="#666666">0</text>
+<line x1="350.7" y1="102" x2="350.7" y2="316" stroke="#e8e8e8" stroke-width="1"/>
+<text x="350.7" y="332" font-size="11" text-anchor="middle" fill="#666666">10K</text>
+<line x1="511.4" y1="102" x2="511.4" y2="316" stroke="#e8e8e8" stroke-width="1"/>
+<text x="511.4" y="332" font-size="11" text-anchor="middle" fill="#666666">20K</text>
+<text x="180" y="127.0" font-size="12" text-anchor="end" fill="#191919">Exact address</text>
+<path d="M190,108h229.92a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-229.92z" fill="#257de0"/>
+<text x="429.9" y="119" font-size="11" fill="#191919">14,555</text>
+<path d="M190,124h1.00a1.0,1.0 0 0 1 1.0,1.0v12.0a1.0,1.0 0 0 1 -1.0,1.0h-1.00z" fill="#f47230"/>
+<text x="198.0" y="135" font-size="11" fill="#191919">80</text>
+<text x="180" y="179.0" font-size="12" text-anchor="end" fill="#191919">Street prefix + postcode</text>
+<path d="M190,160h415.06a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-415.06z" fill="#257de0"/>
+<text x="615.1" y="171" font-size="11" fill="#191919">26,075</text>
+<path d="M190,176h1.61a1.607142857142857,1.607142857142857 0 0 1 1.607142857142857,1.607142857142857v10.785714285714286a1.607142857142857,1.607142857142857 0 0 1 -1.607142857142857,1.607142857142857h-1.61z" fill="#f47230"/>
+<text x="199.2" y="187" font-size="11" fill="#191919">200</text>
+<text x="180" y="231.0" font-size="12" text-anchor="end" fill="#191919">Street prefix only</text>
+<path d="M190,212h209.78a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-209.78z" fill="#257de0"/>
+<text x="409.8" y="223" font-size="11" fill="#191919">13,302</text>
+<path d="M190,228h1.00a1.0,1.0 0 0 1 1.0,1.0v12.0a1.0,1.0 0 0 1 -1.0,1.0h-1.00z" fill="#f47230"/>
+<text x="198.0" y="239" font-size="11" fill="#191919">25</text>
+<text x="180" y="283.0" font-size="12" text-anchor="end" fill="#191919">One-typo search</text>
+<path d="M190,264h67.44a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-67.44z" fill="#257de0"/>
+<text x="267.4" y="275" font-size="11" fill="#191919">4,445</text>
+<path d="M190,280h1.00a1.0,1.0 0 0 1 1.0,1.0v12.0a1.0,1.0 0 0 1 -1.0,1.0h-1.00z" fill="#f47230"/>
+<text x="198.0" y="291" font-size="11" fill="#191919">22</text>
+<text x="16" y="372" font-size="12" font-weight="600" fill="#191919">99th-percentile response time · lower is better</text>
+<line x1="190.0" y1="380" x2="190.0" y2="594" stroke="#e8e8e8" stroke-width="1"/>
+<text x="190.0" y="610" font-size="11" text-anchor="middle" fill="#666666">0 ms</text>
+<line x1="289.6" y1="380" x2="289.6" y2="594" stroke="#e8e8e8" stroke-width="1"/>
+<text x="289.6" y="610" font-size="11" text-anchor="middle" fill="#666666">250 ms</text>
+<line x1="389.1" y1="380" x2="389.1" y2="594" stroke="#e8e8e8" stroke-width="1"/>
+<text x="389.1" y="610" font-size="11" text-anchor="middle" fill="#666666">500 ms</text>
+<line x1="488.7" y1="380" x2="488.7" y2="594" stroke="#e8e8e8" stroke-width="1"/>
+<text x="488.7" y="610" font-size="11" text-anchor="middle" fill="#666666">750 ms</text>
+<line x1="588.2" y1="380" x2="588.2" y2="594" stroke="#e8e8e8" stroke-width="1"/>
+<text x="588.2" y="610" font-size="11" text-anchor="middle" fill="#666666">1,000 ms</text>
+<text x="180" y="405.0" font-size="12" text-anchor="end" fill="#191919">Exact address</text>
+<path d="M190,386h1.00a1.0,1.0 0 0 1 1.0,1.0v12.0a1.0,1.0 0 0 1 -1.0,1.0h-1.00z" fill="#257de0"/>
+<text x="198.0" y="397" font-size="11" fill="#191919">0.35 ms</text>
+<path d="M190,402h116.66a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-116.66z" fill="#f47230"/>
+<text x="316.7" y="413" font-size="11" fill="#191919">303 ms</text>
+<text x="180" y="457.0" font-size="12" text-anchor="end" fill="#191919">Street prefix + postcode</text>
+<path d="M190,438h1.00a1.0,1.0 0 0 1 1.0,1.0v12.0a1.0,1.0 0 0 1 -1.0,1.0h-1.00z" fill="#257de0"/>
+<text x="198.0" y="449" font-size="11" fill="#191919">0.22 ms</text>
+<path d="M190,454h12.33a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-12.33z" fill="#f47230"/>
+<text x="212.3" y="465" font-size="11" fill="#191919">41 ms</text>
+<text x="180" y="509.0" font-size="12" text-anchor="end" fill="#191919">Street prefix only</text>
+<path d="M190,490h1.00a1.0,1.0 0 0 1 1.0,1.0v12.0a1.0,1.0 0 0 1 -1.0,1.0h-1.00z" fill="#257de0"/>
+<text x="198.0" y="501" font-size="11" fill="#191919">0.5 ms</text>
+<path d="M190,506h289.10a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-289.10z" fill="#f47230"/>
+<text x="489.1" y="517" font-size="11" fill="#191919">736 ms</text>
+<text x="180" y="561.0" font-size="12" text-anchor="end" fill="#191919">One-typo search</text>
+<path d="M190,542h1.00a1.0,1.0 0 0 1 1.0,1.0v12.0a1.0,1.0 0 0 1 -1.0,1.0h-1.00z" fill="#257de0"/>
+<text x="198.0" y="553" font-size="11" fill="#191919">1.2 ms</text>
+<path d="M190,558h416.53a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-416.53z" fill="#f47230"/>
+<text x="616.5" y="569" font-size="11" fill="#191919">1,056 ms</text>
+</svg>
