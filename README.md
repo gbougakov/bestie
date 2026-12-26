@@ -1,5 +1,8 @@
 # bestie
 
+**Fast address autocomplete for Belgium that runs happily on the cheapest server you can rent.**
+[See benchmarks](#compared-with-the-official-best-web-api).
+
 A compact, memory-mapped autocomplete index for the Belgian address register
 ([BeSt Address](https://opendata.bosa.be/)). It turns the official full download into a single
 60 MB file and answers free-text address queries in microseconds.
